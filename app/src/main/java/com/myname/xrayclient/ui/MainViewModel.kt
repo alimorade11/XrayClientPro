@@ -9,6 +9,7 @@ import com.myname.xrayclient.data.AppSettings
 import com.myname.xrayclient.data.ConfigEntity
 import com.myname.xrayclient.data.ConfigRepository
 import com.myname.xrayclient.data.SettingsStore
+import com.myname.xrayclient.data.Updater
 import com.myname.xrayclient.vpn.LogBus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -91,6 +92,41 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 LogBus.log("VPN Gate update failed: ${e.message}")
             } finally {
                 updatingServers.value = false
+            }
+        }
+    }
+
+    val updateInfo = MutableStateFlow<Updater.UpdateInfo?>(null)
+    val updateProgress = MutableStateFlow<Int?>(null) // null = not downloading
+
+    /** Checks GitHub for a newer release; called once when the app opens. */
+    fun checkForUpdate() {
+        viewModelScope.launch {
+            runCatching { Updater.check(getApplication()) }
+                .onSuccess { updateInfo.value = it }
+        }
+    }
+
+    fun dismissUpdate() { updateInfo.value = null }
+
+    /** Downloads the new APK inside the app, then opens the installer. */
+    fun downloadAndInstallUpdate() {
+        val info = updateInfo.value ?: return
+        if (updateProgress.value != null) return
+        updateProgress.value = 0
+        viewModelScope.launch {
+            try {
+                val apk = Updater.download(getApplication(), info) { pct ->
+                    updateProgress.value = pct
+                }
+                LogBus.log("Update ${info.version} downloaded, opening installer")
+                Updater.install(getApplication(), apk)
+                updateInfo.value = null
+            } catch (e: Exception) {
+                LogBus.log("Update download failed: ${e.message}")
+                message.value = ""
+            } finally {
+                updateProgress.value = null
             }
         }
     }

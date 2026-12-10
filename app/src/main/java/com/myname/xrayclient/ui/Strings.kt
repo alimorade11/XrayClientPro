@@ -41,5 +41,9 @@ data class Strings(val fa: Boolean) {
     val password = t("رمز عبور", "Password")
     val updateServers = t("به‌روزرسانی سرور آمریکا", "Update US servers")
     val updatingServers = t("در حال پیدا کردن سرور...", "Finding servers...")
+    val updateAvailable = t("آپدیت جدید آمده", "Update available")
+    val updateDownloadInstall = t("دانلود و نصب", "Download & install")
+    val later = t("بعداً", "Later")
+    val downloading = t("در حال دانلود...", "Downloading...")
     val openvpnAuth = t("ورود OpenVPN", "OpenVPN login")
 }

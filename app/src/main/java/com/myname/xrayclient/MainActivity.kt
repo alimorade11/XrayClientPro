@@ -123,6 +123,37 @@ private fun MainScaffold(vm: MainViewModel, s: Strings) {
         else connectConfig(config)
     }
 
+    // Check for a new release once when the app opens.
+    LaunchedEffect(Unit) { vm.checkForUpdate() }
+    val updateInfo by vm.updateInfo.collectAsState()
+    val updateProgress by vm.updateProgress.collectAsState()
+    updateInfo?.let { info ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { if (updateProgress == null) vm.dismissUpdate() },
+            title = { Text(s.updateAvailable) },
+            text = {
+                androidx.compose.foundation.layout.Column {
+                    Text("Xray Client Pro ${info.version}")
+                    updateProgress?.let { pct ->
+                        Text("${s.downloading} $pct%")
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { pct / 100f })
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { vm.downloadAndInstallUpdate() },
+                    enabled = updateProgress == null) { Text(s.updateDownloadInstall) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { vm.dismissUpdate() },
+                    enabled = updateProgress == null) { Text(s.later) }
+            }
+        )
+    }
+
     fun toggleVpn() {
         if (vpn.status != VpnStatus.DISCONNECTED) {
             if (vpn.engine == "openvpn") OpenVpnManager.disconnect(context)
