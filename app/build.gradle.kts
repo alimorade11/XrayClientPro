@@ -18,8 +18,8 @@ android {
         applicationId = "com.myname.xrayclient"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {
@@ -47,7 +47,7 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }; jniLibs { useLegacyPackaging = true } }
+    packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }; jniLibs { useLegacyPackaging = true; excludes += "lib/arm64-v8a/libimage_processing_util_jni.so" } }
 }
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.09.00")
