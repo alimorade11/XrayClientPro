@@ -39,7 +39,7 @@ fun AboutSection() {
             Spacer(Modifier.height(8.dp))
             Text(text = "Xray Client Pro", style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold)
-            Text(text = "Version: 1.1.0", style = MaterialTheme.typography.bodyMedium)
+            Text(text = "Version: 1.1.1", style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(16.dp))
             Text(text = "سازنده", style = MaterialTheme.typography.labelLarge)
             Text(
