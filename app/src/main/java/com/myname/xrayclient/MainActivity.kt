@@ -50,6 +50,8 @@ import com.myname.xrayclient.ui.screens.SettingsScreen
 import com.myname.xrayclient.vpn.VpnState
 import com.myname.xrayclient.vpn.VpnStatus
 import com.myname.xrayclient.vpn.XrayVpnService
+import com.myname.xrayclient.vpn.OpenVpnManager
+import com.myname.xrayclient.data.ConfigEntity
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,30 +90,29 @@ private fun AppRoot(vm: MainViewModel = viewModel()) {
 private fun MainScaffold(vm: MainViewModel, s: Strings) {
     val context = LocalContext.current
     val settings by vm.settings.collectAsState()
+    val configs by vm.configs.collectAsState()
     val vpn by VpnState.state.collectAsState()
     var tab by remember { mutableIntStateOf(0) }
     var showScanner by remember { mutableStateOf(false) }
+    var authDialogFor by remember { mutableStateOf<ConfigEntity?>(null) }
+
+    fun connectConfig(config: ConfigEntity) {
+        if (config.protocol == "openvpn") OpenVpnManager.connect(context, config)
+        else XrayVpnService.connect(context, config.id)
+    }
 
     // VPN permission flow: VpnService.prepare() shows the system consent dialog.
     val vpnPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
-            XrayVpnService.connect(context, settings.selectedConfigId)
+            configs.firstOrNull { it.id == settings.selectedConfigId }
+                ?.let { connectConfig(it) }
         }
     }
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()) { }
 
-    fun toggleVpn() {
-        if (vpn.status != VpnStatus.DISCONNECTED) {
-            XrayVpnService.disconnect(context)
-            return
-        }
-        if (settings.selectedConfigId == -1L) {
-            Toast.makeText(context, s.noServer, Toast.LENGTH_SHORT).show()
-            tab = 1
-            return
-        }
+    fun startConnect(config: ConfigEntity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED) {
@@ -119,7 +120,27 @@ private fun MainScaffold(vm: MainViewModel, s: Strings) {
         }
         val prepareIntent = VpnService.prepare(context)
         if (prepareIntent != null) vpnPermissionLauncher.launch(prepareIntent)
-        else XrayVpnService.connect(context, settings.selectedConfigId)
+        else connectConfig(config)
+    }
+
+    fun toggleVpn() {
+        if (vpn.status != VpnStatus.DISCONNECTED) {
+            if (vpn.engine == "openvpn") OpenVpnManager.disconnect(context)
+            else XrayVpnService.disconnect(context)
+            return
+        }
+        val selected = configs.firstOrNull { it.id == settings.selectedConfigId }
+        if (selected == null) {
+            Toast.makeText(context, s.noServer, Toast.LENGTH_SHORT).show()
+            tab = 1
+            return
+        }
+        // OpenVPN configs with auth-user-pass and no stored credentials ask first.
+        if (selected.protocol == "openvpn" && OpenVpnManager.needsCredentials(selected)) {
+            authDialogFor = selected
+            return
+        }
+        startConnect(selected)
     }
 
     if (showScanner) {
@@ -127,6 +148,39 @@ private fun MainScaffold(vm: MainViewModel, s: Strings) {
             onResult = { text -> showScanner = false; vm.importText(text) },
             onClose = { showScanner = false })
         return
+    }
+
+    authDialogFor?.let { config ->
+        var username by remember(config.id) { mutableStateOf(config.username) }
+        var password by remember(config.id) { mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { authDialogFor = null },
+            title = { Text(s.openvpnAuth) },
+            text = {
+                androidx.compose.foundation.layout.Column {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = username, onValueChange = { username = it },
+                        label = { Text(s.username) }, singleLine = true)
+                    androidx.compose.material3.OutlinedTextField(
+                        value = password, onValueChange = { password = it },
+                        label = { Text(s.password) }, singleLine = true,
+                        visualTransformation =
+                            androidx.compose.ui.text.input.PasswordVisualTransformation())
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    vm.saveCredentials(config, username, password)
+                    authDialogFor = null
+                    startConnect(config.copy(username = username, password = password))
+                }) { Text(s.connect) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { authDialogFor = null }) {
+                    Text(s.cancel)
+                }
+            }
+        )
     }
 
     Scaffold(bottomBar = {

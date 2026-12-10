@@ -34,6 +34,8 @@ Requirements: JDK 17, Android SDK 34.
   file (.json/.txt/.conf/.ovpn), clipboard, QR scanner (CameraX + ML Kit), subscription URL
   with WorkManager auto-update every 6 hours
 - Config list: select, edit (rename), delete, duplicate, share, ping all in parallel
+- OpenVPN (.ovpn) tunnel via the ics-openvpn engine (OpenVPN 2.x, see License below),
+  with username/password prompt for auth-user-pass configs
 - VpnService TUN mode + Xray core, DNS settings (default 1.1.1.1 / 8.8.8.8), MTU 1500,
   bypass LAN (private IPs direct), kill switch (blocking mode), split tunneling (per-app bypass),
   auto-reconnect on network change
@@ -46,8 +48,24 @@ Requirements: JDK 17, Android SDK 34.
 
 ## Honest status / limitations
 
-- OpenVPN `.ovpn` configs can be imported/stored/managed, but no OpenVPN engine is bundled
-  in this build, so connecting with one shows an error instead of pretending to connect.
+- OpenVPN support uses ics-openvpn v0.7.51 (skeleton / OpenVPN 2.x) built from official
+  source as `app/libs/openvpn.aar` (arm64-v8a, 16 KB-aligned native libs). External-file
+  references in .ovpn configs (separate ca/cert/key files) are not imported; use inline
+  `<ca>`/`<cert>`/`<key>` blocks. OpenVPN credentials are stored in the app-private Room
+  database (not encrypted).
 - Sing-box appears in core selection but is not bundled; Xray core is used (logged in-app).
 - This APK was built and verified (signature/ABI) on the build machine but not tested on a
   physical device; first connect will show Android's VPN permission dialog.
+
+## License
+
+This app is distributed under the GNU General Public License v2 (see `LICENSE`),
+because it includes the OpenVPN engine from
+[ics-openvpn (OpenVPN for Android)](https://github.com/schwabe/ics-openvpn)
+by Arne Schwabe, tag `v0.7.51`, skeleton/OpenVPN 2.x variant, built from source
+with NDK r27c as `app/libs/openvpn.aar`. Local build modifications: converted the
+upstream app module to a library (UI flavor and external API services removed,
+arm64-v8a only, minSdk 24) and added `-DHAVE_BASENAME/-DHAVE_DIRNAME/-DHAVE_LIBGEN_H`
+compiler flags for NDK r27 headers. OpenVPN itself is by OpenVPN Inc. / the
+OpenVPN community (GPLv2). Corresponding source: this repository plus the
+upstream tag above.

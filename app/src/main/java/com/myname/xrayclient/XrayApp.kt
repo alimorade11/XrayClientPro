@@ -1,6 +1,5 @@
 package com.myname.xrayclient
 
-import android.app.Application
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -9,7 +8,9 @@ import androidx.work.WorkManager
 import com.myname.xrayclient.vpn.SubscriptionWorker
 import java.util.concurrent.TimeUnit
 
-class XrayApp : Application() {
+// Extends ics-openvpn's Application so its status/log plumbing
+// (StatusListener binding to the :openvpn process) is initialized.
+class XrayApp : de.blinkt.openvpn.core.ICSOpenVPNApplication() {
     override fun onCreate() {
         super.onCreate()
         // Auto-update subscription every 6 hours when network is available.

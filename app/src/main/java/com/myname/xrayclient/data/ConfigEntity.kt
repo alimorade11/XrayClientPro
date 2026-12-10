@@ -9,6 +9,10 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import android.content.Context
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -24,6 +28,8 @@ data class ConfigEntity(
     val rawLink: String,           // original share link / file content
     val outboundJson: String,      // generated Xray outbound object (empty for openvpn)
     val source: String = "manual", // manual | subscription
+    val username: String = "",     // OpenVPN auth-user-pass (app-private DB, not encrypted)
+    val password: String = "",
     val createdAt: Long = System.currentTimeMillis()
 )
 
@@ -51,7 +57,21 @@ interface ConfigDao {
     suspend fun deleteSubscriptionConfigs()
 }
 
-@Database(entities = [ConfigEntity::class], version = 1, exportSchema = false)
+@Database(entities = [ConfigEntity::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun configDao(): ConfigDao
+
+    companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE configs ADD COLUMN username TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE configs ADD COLUMN password TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        fun create(context: Context): AppDatabase =
+            Room.databaseBuilder(context, AppDatabase::class.java, "xray.db")
+                .addMigrations(MIGRATION_1_2)
+                .build()
+    }
 }

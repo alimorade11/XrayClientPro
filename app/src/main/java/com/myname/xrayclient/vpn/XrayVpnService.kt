@@ -64,15 +64,17 @@ class XrayVpnService : VpnService() {
 
     private suspend fun connect(configId: Long) {
         try {
-            VpnState.update { it.copy(status = VpnStatus.CONNECTING, error = null) }
-            val db = Room.databaseBuilder(this, AppDatabase::class.java, "xray.db").build()
+            // Only one VPN may be active: stop OpenVPN first if it is running.
+            if (VpnState.state.value.engine == "openvpn") OpenVpnManager.disconnect(this)
+            VpnState.update { it.copy(status = VpnStatus.CONNECTING, engine = "xray", error = null) }
+            val db = AppDatabase.create(this)
             val config = db.configDao().getById(configId)
                 ?: throw IllegalStateException("Config not found")
             val settings = SettingsStore(this).settings.first()
             currentConfig = config; currentSettings = settings
             if (config.protocol == "openvpn") {
                 throw IllegalStateException(
-                    "OpenVPN engine is not bundled in this build; config is stored only")
+                    "OpenVPN configs connect through OpenVpnManager, not the Xray service")
             }
             if (settings.core == "sing-box") {
                 LogBus.log("Sing-box core is not bundled; using Xray core")
@@ -97,7 +99,7 @@ class XrayVpnService : VpnService() {
             val json = ConfigParser.buildXrayConfig(config, settings)
             controller.startLoop(json, fd)
             VpnState.update {
-                it.copy(status = VpnStatus.CONNECTED, serverName = config.name,
+                it.copy(status = VpnStatus.CONNECTED, engine = "xray", serverName = config.name,
                     connectedSince = System.currentTimeMillis(), error = null)
             }
             startForegroundWithNotification("Connected: ${config.name}")
@@ -105,7 +107,7 @@ class XrayVpnService : VpnService() {
             registerNetworkCallback(settings)
         } catch (e: Exception) {
             LogBus.log("Connect failed: ${e.message}")
-            VpnState.update { it.copy(status = VpnStatus.DISCONNECTED, error = e.message) }
+            VpnState.update { it.copy(status = VpnStatus.DISCONNECTED, engine = "", error = e.message) }
             stopCoreAndTun()
             stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
         }

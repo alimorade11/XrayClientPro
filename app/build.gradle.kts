@@ -18,8 +18,8 @@ android {
         applicationId = "com.myname.xrayclient"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.1.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {
@@ -72,4 +72,7 @@ dependencies {
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
     // Xray core: AndroidLibXrayLite (libv2ray.aar) - see README for source/version
     implementation(files("libs/libv2ray.aar"))
+    // OpenVPN engine: ics-openvpn v0.7.51 skeleton/OpenVPN 2.x library build (GPLv2),
+    // built from https://github.com/schwabe/ics-openvpn - see README/LICENSE
+    implementation(files("libs/openvpn.aar"))
 }

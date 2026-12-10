@@ -37,4 +37,7 @@ data class Strings(val fa: Boolean) {
     val selected = t("انتخاب‌شده", "Selected")
     val imported = t("کانفیگ وارد شد", "config(s) imported")
     val importFailed = t("کانفیگ معتبری پیدا نشد", "No valid config found")
+    val username = t("نام کاربری", "Username")
+    val password = t("رمز عبور", "Password")
+    val openvpnAuth = t("ورود OpenVPN", "OpenVPN login")
 }

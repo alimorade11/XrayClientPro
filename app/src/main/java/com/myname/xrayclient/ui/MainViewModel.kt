@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 
 /** MVVM ViewModel: exposes configs/settings/pings to Compose, delegates work to Repository. */
 class MainViewModel(app: Application) : AndroidViewModel(app) {
-    private val db = Room.databaseBuilder(app, AppDatabase::class.java, "xray.db").build()
+    private val db = AppDatabase.create(app)
     private val repository = ConfigRepository(db.configDao())
     private val settingsStore = SettingsStore(app)
 
@@ -43,6 +43,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (count > 0 && settings.value.selectedConfigId == -1L) {
                 configs.value.lastOrNull()?.let { selectConfig(it.id) }
             }
+        }
+    }
+
+    fun saveCredentials(config: ConfigEntity, username: String, password: String) {
+        viewModelScope.launch {
+            repository.update(config.copy(username = username, password = password))
         }
     }
 

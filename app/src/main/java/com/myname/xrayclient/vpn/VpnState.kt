@@ -16,7 +16,8 @@ data class VpnUiState(
     val downloadSpeedBps: Long = 0L,
     val totalUpload: Long = 0L,
     val totalDownload: Long = 0L,
-    val error: String? = null
+    val error: String? = null,
+    val engine: String = "" // "xray" | "openvpn" | "" when disconnected
 )
 
 /** Process-wide VPN state shared by the service and the UI. */

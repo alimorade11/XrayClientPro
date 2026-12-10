@@ -16,7 +16,7 @@ class SubscriptionWorker(context: Context, params: WorkerParameters) :
         val url = SettingsStore(applicationContext).settings.first().subscriptionUrl
         if (url.isBlank()) return Result.success()
         return try {
-            val db = Room.databaseBuilder(applicationContext, AppDatabase::class.java, "xray.db").build()
+            val db = AppDatabase.create(applicationContext)
             ConfigRepository(db.configDao()).updateSubscription(url)
             LogBus.log("Subscription auto-updated")
             Result.success()
