@@ -18,17 +18,9 @@ android {
         applicationId = "com.myname.xrayclient"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
-        // arm64-v8a only: enforced by splits.abi below (AGP forbids combining both)
-    }
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a")
-            isUniversalApk = false
-        }
+        versionCode = 2
+        versionName = "1.0.1"
+        ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {
         create("release") {
@@ -37,13 +29,16 @@ android {
                 storePassword = ksProps.getProperty("storePassword")
                 keyAlias = ksProps.getProperty("keyAlias")
                 keyPassword = ksProps.getProperty("keyPassword")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (ksProps.getProperty("storeFile") != null)
                 signingConfigs.getByName("release") else signingConfigs.getByName("debug")
@@ -52,7 +47,7 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+    packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }; jniLibs { useLegacyPackaging = true } }
 }
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.09.00")
