@@ -201,6 +201,28 @@ fun ConfigListScreen(vm: MainViewModel, s: Strings, onScanQr: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             Text(if (updating) s.updatingServers else s.updateServers)
         }
+        var showGithubSub by remember { mutableStateOf(false) }
+        val importingSub by vm.importingSub.collectAsState()
+        OutlinedButton(onClick = { showGithubSub = true }, enabled = !importingSub,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            Text(if (importingSub) s.importingSub else s.githubSub)
+        }
+        if (showGithubSub) {
+            AlertDialog(onDismissRequest = { showGithubSub = false },
+                title = { Text(s.githubSub) },
+                text = {
+                    Column {
+                        vm.githubSubSources.forEach { (name, url) ->
+                            TextButton(onClick = {
+                                showGithubSub = false; vm.importGithubSub(url)
+                            }) { Text(name) }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showGithubSub = false }) { Text(s.cancel) }
+                })
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             OutlinedButton(onClick = {
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

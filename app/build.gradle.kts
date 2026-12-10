@@ -18,8 +18,8 @@ android {
         applicationId = "com.myname.xrayclient"
         minSdk = 24
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.3.0"
+        versionCode = 8
+        versionName = "1.4.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {

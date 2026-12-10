@@ -41,6 +41,34 @@ class ConfigRepository(private val dao: ConfigDao) {
         parsed.size
     }
 
+    /** Well-known public GitHub subscription sources (verified live). */
+    val githubSubSources = listOf(
+        "V2RayAggregator" to
+            "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt",
+        "TGParse" to
+            "https://raw.githubusercontent.com/Surfboardv2ray/TGParse/main/splitted/mixed",
+        "v2rayNG-Config" to
+            "https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/sub.txt"
+    )
+
+    /**
+     * Downloads a public subscription from GitHub and replaces previously
+     * imported GitHub-subscription configs. Capped so the list stays usable.
+     */
+    suspend fun importGithubSubscription(url: String): Int = withContext(Dispatchers.IO) {
+        val body = URL(url).openConnection().apply {
+            connectTimeout = 20000; readTimeout = 60000
+            setRequestProperty("User-Agent", "XrayClientPro/1.4.0")
+        }.getInputStream().bufferedReader().readText()
+        val parsed = ConfigParser.parseAny(body, source = "github-sub")
+            .distinctBy { it.address + ":" + it.port }
+            .take(300)
+        if (parsed.isEmpty()) throw IllegalStateException("No valid config in subscription")
+        dao.deleteGithubSubConfigs()
+        parsed.forEach { dao.insert(it) }
+        parsed.size
+    }
+
     /**
      * Fetches the public VPN Gate server list, keeps the best United States
      * OpenVPN servers (residential volunteer hosts, port 443 preferred),

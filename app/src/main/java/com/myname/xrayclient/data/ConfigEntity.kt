@@ -58,6 +58,9 @@ interface ConfigDao {
 
     @Query("DELETE FROM configs WHERE source = 'vpngate'")
     suspend fun deleteVpnGateConfigs()
+
+    @Query("DELETE FROM configs WHERE source = 'github-sub'")
+    suspend fun deleteGithubSubConfigs()
 }
 
 @Database(entities = [ConfigEntity::class], version = 2, exportSchema = false)

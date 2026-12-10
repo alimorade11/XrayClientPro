@@ -45,5 +45,7 @@ data class Strings(val fa: Boolean) {
     val updateDownloadInstall = t("دانلود و نصب", "Download & install")
     val later = t("بعداً", "Later")
     val downloading = t("در حال دانلود...", "Downloading...")
+    val githubSub = t("دریافت اشتراک از گیت‌هاب", "Get subscription from GitHub")
+    val importingSub = t("در حال دریافت اشتراک...", "Fetching subscription...")
     val openvpnAuth = t("ورود OpenVPN", "OpenVPN login")
 }

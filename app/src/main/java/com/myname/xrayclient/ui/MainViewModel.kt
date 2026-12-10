@@ -131,6 +131,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val githubSubSources get() = repository.githubSubSources
+    val importingSub = MutableStateFlow(false)
+
+    /** One-tap import of a public GitHub subscription source. */
+    fun importGithubSub(url: String) {
+        if (importingSub.value) return
+        importingSub.value = true
+        viewModelScope.launch {
+            try {
+                val count = repository.importGithubSubscription(url)
+                message.value = "$count"
+                LogBus.log("GitHub subscription imported: $count config(s)")
+            } catch (e: Exception) {
+                message.value = ""
+                LogBus.log("GitHub subscription failed: ${e.message}")
+            } finally {
+                importingSub.value = false
+            }
+        }
+    }
+
     fun updateSubscription() {
         val url = settings.value.subscriptionUrl
         if (url.isBlank()) return
