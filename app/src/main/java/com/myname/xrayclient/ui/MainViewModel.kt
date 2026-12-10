@@ -1,0 +1,86 @@
+package com.myname.xrayclient.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.room.Room
+import com.myname.xrayclient.data.AppDatabase
+import com.myname.xrayclient.data.AppSettings
+import com.myname.xrayclient.data.ConfigEntity
+import com.myname.xrayclient.data.ConfigRepository
+import com.myname.xrayclient.data.SettingsStore
+import com.myname.xrayclient.vpn.LogBus
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** MVVM ViewModel: exposes configs/settings/pings to Compose, delegates work to Repository. */
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+    private val db = Room.databaseBuilder(app, AppDatabase::class.java, "xray.db").build()
+    private val repository = ConfigRepository(db.configDao())
+    private val settingsStore = SettingsStore(app)
+
+    val configs: StateFlow<List<ConfigEntity>> = repository.configs
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val settings: StateFlow<AppSettings> = settingsStore.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
+    val pings = MutableStateFlow<Map<Long, Long>>(emptyMap())
+    val message = MutableStateFlow<String?>(null)
+
+    fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        viewModelScope.launch { settingsStore.update(transform, settings.value) }
+    }
+
+    fun selectConfig(id: Long) = updateSettings { it.copy(selectedConfigId = id) }
+
+    fun importText(text: String) {
+        viewModelScope.launch {
+            val count = runCatching { repository.addFromText(text) }.getOrDefault(0)
+            message.value = if (count > 0) "$count" else ""
+            LogBus.log("Imported $count config(s)")
+            if (count > 0 && settings.value.selectedConfigId == -1L) {
+                configs.value.lastOrNull()?.let { selectConfig(it.id) }
+            }
+        }
+    }
+
+    fun renameConfig(config: ConfigEntity, newName: String) {
+        viewModelScope.launch { repository.update(config.copy(name = newName)) }
+    }
+    fun deleteConfig(config: ConfigEntity) {
+        viewModelScope.launch { repository.delete(config) }
+    }
+    fun duplicateConfig(config: ConfigEntity) {
+        viewModelScope.launch { repository.duplicate(config) }
+    }
+
+    fun pingOne(config: ConfigEntity) {
+        viewModelScope.launch {
+            val ms = repository.ping(config)
+            pings.value = pings.value + (config.id to ms)
+        }
+    }
+    fun pingAll() {
+        viewModelScope.launch {
+            pings.value = repository.pingAll(configs.value)
+            LogBus.log("Ping test finished for ${configs.value.size} server(s)")
+        }
+    }
+
+    fun updateSubscription() {
+        val url = settings.value.subscriptionUrl
+        if (url.isBlank()) return
+        viewModelScope.launch {
+            try {
+                val count = repository.updateSubscription(url)
+                message.value = "$count"
+                LogBus.log("Subscription updated: $count config(s)")
+            } catch (e: Exception) {
+                message.value = ""
+                LogBus.log("Subscription update failed: ${e.message}")
+            }
+        }
+    }
+}
