@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URL
+import android.util.Base64
 
 /** Repository layer between ViewModel and data sources (Room + network). */
 class ConfigRepository(private val dao: ConfigDao) {
@@ -38,6 +39,63 @@ class ConfigRepository(private val dao: ConfigDao) {
             parsed.forEach { dao.insert(it) }
         }
         parsed.size
+    }
+
+    /**
+     * Fetches the public VPN Gate server list, keeps the best United States
+     * OpenVPN servers (residential volunteer hosts, port 443 preferred),
+     * and replaces previously fetched VPN Gate configs. Username/password
+     * for VPN Gate is the public "vpn"/"vpn".
+     */
+    suspend fun updateVpnGateUs(): Int = withContext(Dispatchers.IO) {
+        var body: String? = null
+        for (url in listOf("https://www.vpngate.net/api/iphone/",
+                           "http://www.vpngate.net/api/iphone/")) {
+            body = runCatching {
+                URL(url).openConnection().apply {
+                    connectTimeout = 20000; readTimeout = 30000
+                    setRequestProperty("User-Agent", "XrayClientPro/1.2.0")
+                }.getInputStream().bufferedReader().readText()
+            }.getOrNull()
+            if (!body.isNullOrEmpty() && body.contains("vpn_servers")) break
+            body = null
+        }
+        val text = body ?: throw IllegalStateException("VPN Gate list unreachable")
+        data class Row(val ip: String, val score: Long, val cfg: String, val port: Int)
+        val rows = mutableListOf<Row>()
+        for (line in text.lines()) {
+            if (line.startsWith("*") || line.startsWith("#") || line.isBlank()) continue
+            val f = line.split(",")
+            if (f.size < 15 || f[6] != "US") continue
+            val cfg = runCatching {
+                String(Base64.decode(f.last().trim(), Base64.DEFAULT))
+            }.getOrNull() ?: continue
+            val remote = cfg.lines().firstOrNull { it.trim().startsWith("remote ") }
+                ?.trim()?.split(Regex("\\s+")) ?: continue
+            val port = remote.getOrNull(2)?.toIntOrNull() ?: continue
+            rows += Row(f[1], f[2].toLongOrNull() ?: 0L, cfg, port)
+        }
+        val best = rows.sortedWith(
+            compareByDescending<Row> { it.port == 443 }.thenByDescending { it.score }
+        ).take(5)
+        if (best.isEmpty()) throw IllegalStateException("No US server in VPN Gate list")
+        dao.deleteVpnGateConfigs()
+        for (r in best) {
+            var cfg = r.cfg.replace("#auth-user-pass", "auth-user-pass")
+            if (!cfg.contains("auth-user-pass")) cfg += "\nauth-user-pass\n"
+            dao.insert(ConfigEntity(
+                name = "VPN Gate US ${r.ip}",
+                protocol = "openvpn",
+                address = r.ip,
+                port = r.port,
+                rawLink = cfg,
+                outboundJson = "",
+                source = "vpngate",
+                username = "vpn",
+                password = "vpn"
+            ))
+        }
+        best.size
     }
 
     /** TCP-connect latency to the server host:port, or -1 on failure. */

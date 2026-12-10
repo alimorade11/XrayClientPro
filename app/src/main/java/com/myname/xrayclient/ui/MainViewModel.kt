@@ -75,6 +75,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val updatingServers = MutableStateFlow(false)
+
+    /** One-tap: fetch fresh US residential OpenVPN servers from VPN Gate. */
+    fun updateServers() {
+        if (updatingServers.value) return
+        updatingServers.value = true
+        viewModelScope.launch {
+            try {
+                val count = repository.updateVpnGateUs()
+                message.value = "$count"
+                LogBus.log("VPN Gate US servers updated: $count config(s)")
+            } catch (e: Exception) {
+                message.value = ""
+                LogBus.log("VPN Gate update failed: ${e.message}")
+            } finally {
+                updatingServers.value = false
+            }
+        }
+    }
+
     fun updateSubscription() {
         val url = settings.value.subscriptionUrl
         if (url.isBlank()) return

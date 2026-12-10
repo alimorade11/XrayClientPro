@@ -11,7 +11,7 @@
     <queries>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
     </queries>
-    <application
+    <application android:usesCleartextTraffic="true"
         android:name=".XrayApp"
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"

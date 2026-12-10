@@ -196,6 +196,11 @@ fun ConfigListScreen(vm: MainViewModel, s: Strings, onScanQr: () -> Unit) {
                 }
             }
         }
+        val updating by vm.updatingServers.collectAsState()
+        Button(onClick = { vm.updateServers() }, enabled = !updating,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            Text(if (updating) s.updatingServers else s.updateServers)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             OutlinedButton(onClick = {
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

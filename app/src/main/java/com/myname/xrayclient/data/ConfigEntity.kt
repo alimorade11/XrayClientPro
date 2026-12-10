@@ -55,6 +55,9 @@ interface ConfigDao {
 
     @Query("DELETE FROM configs WHERE source = 'subscription'")
     suspend fun deleteSubscriptionConfigs()
+
+    @Query("DELETE FROM configs WHERE source = 'vpngate'")
+    suspend fun deleteVpnGateConfigs()
 }
 
 @Database(entities = [ConfigEntity::class], version = 2, exportSchema = false)

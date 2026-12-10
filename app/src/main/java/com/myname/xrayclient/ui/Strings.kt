@@ -39,5 +39,7 @@ data class Strings(val fa: Boolean) {
     val importFailed = t("کانفیگ معتبری پیدا نشد", "No valid config found")
     val username = t("نام کاربری", "Username")
     val password = t("رمز عبور", "Password")
+    val updateServers = t("به‌روزرسانی سرور آمریکا", "Update US servers")
+    val updatingServers = t("در حال پیدا کردن سرور...", "Finding servers...")
     val openvpnAuth = t("ورود OpenVPN", "OpenVPN login")
 }
